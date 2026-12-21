@@ -50,15 +50,22 @@ MAX_REF_DEPTH = 4  # deeper nested schemas are cut to an open object
 def read_spec(spec_path):
     """Load an OpenAPI 3 file, JSON or YAML. $refs are resolved later, per operation."""
     with open(spec_path, encoding="utf-8") as f:
-        text = f.read()
+        return parse_spec(f.read(), str(spec_path))
+
+
+def parse_spec(text, name="The spec"):
+    """Parse OpenAPI 3 text, JSON or YAML."""
     try:
         spec = json.loads(text)
     except ValueError:
-        spec = yaml.safe_load(text)
-    if not isinstance(spec, dict) or "paths" not in spec:
-        raise ValueError(f"{spec_path} is not an OpenAPI file")
+        try:
+            spec = yaml.safe_load(text)
+        except yaml.YAMLError as e:
+            raise ValueError(f"{name} is not valid JSON or YAML") from e
+    if not isinstance(spec, dict) or not isinstance(spec.get("paths"), dict):
+        raise ValueError(f"{name} is not an OpenAPI file. It has no 'paths' section.")
     if "swagger" in spec:
-        raise ValueError(f"{spec_path} is Swagger 2. Convert it to OpenAPI 3 first, for example at converter.swagger.io.")
+        raise ValueError(f"{name} is Swagger 2. Convert it to OpenAPI 3 first, for example at converter.swagger.io.")
     return spec
 
 

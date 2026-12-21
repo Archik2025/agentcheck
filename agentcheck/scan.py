@@ -5,7 +5,7 @@ It does not prove an agent will succeed. The agent test does that.
 """
 import difflib, json, re
 
-from .spec import operations_from_spec, read_spec
+from .spec import operations_from_spec, parse_spec, read_spec
 
 # level: "fix" blocks or misleads agents. "improve" makes mistakes more likely.
 CHECKS = {
@@ -27,6 +27,32 @@ CHECKS = {
     "no_operation_id": ("improve", "No operationId", "The tool name is made up from the path."),
     "large_tool": ("improve", "Very large tool definition", "It uses a lot of the agent's context for one tool."),
     "large_tool_set": ("improve", "Large tool set", "Agents choose tools less reliably from big sets. Consider a smaller set for agents."),
+}
+# How to fix each problem, in plain words, with an example where it helps.
+FIXES = {
+    "no_server": "Add a servers entry with the API's base URL, for example https://api.example.com/v1.",
+    "unresolved_ref": "Make every $ref point to a definition in the same file, or bundle the spec into one file.",
+    "no_description": "Write one or two sentences: what it does or returns, and when to use it instead of a similar "
+                      "endpoint. Example: \"Returns one customer by ID. To search by email, use List customers.\"",
+    "write_not_clear": "Start with what it changes. Example: \"Refunds a charge. This moves money and cannot be undone.\"",
+    "required_param_undescribed": "Say what the value is, its format and where to get it. "
+                                  "Example: \"The customer's ID, as returned by Create customer, like cus_123.\"",
+    "path_param_undescribed": "Say what the value is and its format. Example: \"The order ID, like ord_123.\"",
+    "thin_description": "Add what it returns, its limits, and how it differs from endpoints that look similar.",
+    "same_description": "Make each description say what is different, such as the object it works on.",
+    "similar_operations": "Make the first sentence of each say how they differ.",
+    "optional_param_undescribed": "Say what it changes and what happens if it is left out.",
+    "param_no_type": "Add a type (string, integer, boolean). If only some values are allowed, list them as an enum.",
+    "page_size_no_max": "State the maximum and the default, for example \"Max 100, default 30\", "
+                        "and say how to get the next page.",
+    "no_error_responses": "Document the common errors (400, 404, 429) with one sentence each on what went wrong.",
+    "vague_errors": "Say the cause and the fix. Example: \"404: No repository with that owner and name. "
+                    "Check the spelling.\"",
+    "body_fields_undescribed": "Describe each field an agent may need to fill in.",
+    "no_operation_id": "Add an operationId such as listOrders. Agents see it as the tool's name.",
+    "large_tool": "Trim the request schema to the fields agents need, or split the endpoint in two.",
+    "large_tool_set": "Offer agents a smaller set of the most useful endpoints, for example an MCP server "
+                      "with 10 to 30 tools.",
 }
 WRITE_WORDS = re.compile(
     r"\b(un|re|de)?(creat|add|invalidat|updat|edit|modif|chang|delet|remov|replac|set|post|send|upload|cancel|archiv|merg|"
@@ -51,7 +77,21 @@ MAX_COMPARE = 400
 
 def scan(spec_path):
     """Return (summary, findings). Each finding is {"code", "op", "detail"}."""
-    spec = read_spec(spec_path)
+    return scan_spec(read_spec(spec_path), str(spec_path))
+
+
+def scan_text(text):
+    """Scan spec text and return JSON for the web page. Errors come back as {"error": ...}."""
+    try:
+        summary, found = scan_spec(parse_spec(text))
+    except (ValueError, RecursionError) as e:
+        return json.dumps({"error": str(e)})
+    checks = {c: {"level": lv, "label": label, "why": why, "fix": FIXES[c]}
+              for c, (lv, label, why) in CHECKS.items()}
+    return json.dumps({"summary": summary, "findings": found, "checks": checks, "report": render(summary, found)})
+
+
+def scan_spec(spec, spec_path="spec"):
     ops, unresolved = operations_from_spec(spec)
     found = []
 
