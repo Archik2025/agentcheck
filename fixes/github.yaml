@@ -1,0 +1,7 @@
+# Fill this in only after reading baseline failures. Every fix needs a failure behind it.
+# Example shape:
+#   repos/list-tags:
+#     description: New text shown to the agent
+#     parameters: {per_page: New text}
+#     errors: {404: Hint added to this error}
+operations: {}
