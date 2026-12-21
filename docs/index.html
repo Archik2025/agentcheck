@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is your API agent ready? | agentcheck</title>
+<meta name="description" content="Free scan of your OpenAPI spec. See what stops AI agents from using your API, and how to fix it. Runs in your browser.">
+<style>
+  :root {
+    --ink: #17171a; --muted: #62626b; --soft: #8a8a93; --line: #e7e6e2; --paper: #f8f7f4; --card: #ffffff;
+    --accent: #3056e6; --accent-soft: #eef1fd; --red: #c0392b; --red-bg: #fcecea; --amber: #a35f00;
+    --amber-bg: #fdf3e1; --green: #23784a; --green-bg: #e7f4ec; --radius: 16px;
+    --shadow: 0 1px 2px rgba(20,20,30,.04), 0 8px 24px rgba(20,20,30,.06);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+         color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(248,247,244,.9); backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+  .logo { font-weight: 800; letter-spacing: -.01em; color: var(--ink); text-decoration: none; display: flex; gap: 8px; align-items: center; }
+  .logo i { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, #3056e6, #7b5cff); display: inline-block; }
+  nav .links a { color: var(--muted); text-decoration: none; margin-left: 20px; font-size: 15px; }
+  nav .links a:hover { color: var(--ink); }
+  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 16px; }
+  h2 { font-size: clamp(24px, 3.5vw, 30px); letter-spacing: -.02em; margin: 0 0 8px; line-height: 1.2; }
+  h3 { font-size: 17px; margin: 0; line-height: 1.35; }
+  p { margin: 0 0 12px; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft);
+             padding: 4px 12px; border-radius: 99px; margin-bottom: 18px; }
+  .lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 660px; }
+  header.hero { padding: 56px 0 8px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 22px; margin-top: 30px; }
+  .drop { border: 2px dashed #cfcdc6; border-radius: var(--radius); padding: 34px 18px; text-align: center; cursor: pointer;
+          transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over, .drop:focus-visible { border-color: var(--accent); background: #f6f8ff; outline: none; }
+  .drop svg { color: var(--accent); margin-bottom: 8px; }
+  .drop strong { display: block; font-size: 19px; }
+  .drop span { color: var(--muted); font-size: 15px; }
+  .or { display: flex; align-items: center; gap: 12px; color: var(--soft); font-size: 13px; margin: 16px 0; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  input[type=url], textarea { flex: 1; min-width: 200px; font: inherit; padding: 11px 14px; border: 1px solid var(--line);
+          border-radius: 12px; background: #fcfcfb; }
+  input[type=url]:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  textarea { width: 100%; min-height: 150px; font: 13px/1.5 ui-monospace, Menlo, monospace; margin-top: 12px; }
+  button, .btn { font: inherit; font-weight: 600; font-size: 15px; padding: 11px 18px; border-radius: 12px; border: 1px solid var(--accent);
+          background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  button:hover, .btn:hover { filter: brightness(1.06); }
+  .ghost { background: transparent !important; color: var(--accent) !important; }
+  .plain { background: none; border: none; color: var(--muted); padding: 0; font-weight: 500; text-decoration: underline; font-size: 14px; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .under { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .examples { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .examples button { padding: 5px 12px; font-size: 14px; border-radius: 99px; }
+  .engine { font-size: 13px; color: var(--soft); display: flex; align-items: center; gap: 6px; }
+  .engine i { width: 8px; height: 8px; border-radius: 50%; background: #d0a400; display: inline-block; }
+  .engine.on i { background: var(--green); }
+  .trust { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 18px; color: var(--muted); font-size: 14px; }
+  .trust span { display: flex; gap: 6px; align-items: center; }
+  .trust svg { color: var(--green); flex: none; }
+  .status { margin-top: 20px; padding: 14px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: none; }
+  .status.show { display: flex; gap: 12px; align-items: center; }
+  .status.error { background: var(--red-bg); border-color: #f1c3bd; color: var(--red); }
+  .spinner { width: 18px; height: 18px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+             animation: spin .8s linear infinite; flex: none; }
+  .status.error .spinner { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  section.block { padding: 64px 0 0; }
+  .sub { color: var(--muted); margin-bottom: 26px; max-width: 640px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .step b { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft);
+            color: var(--accent); font-size: 14px; margin-bottom: 12px; }
+  .step p { color: var(--muted); font-size: 15px; margin: 6px 0 0; }
+  table.compare { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line);
+                  border-radius: var(--radius); overflow: hidden; font-size: 15px; }
+  .compare th, .compare td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .compare tr:last-child td { border-bottom: none; }
+  .compare th { background: #fafaf8; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .compare td:first-child { color: var(--muted); width: 34%; }
+  .yes { color: var(--green); font-weight: 600; } .no { color: var(--soft); }
+  #results { display: none; padding-top: 34px; }
+  .verdict { padding: 28px; border-radius: 20px; }
+  .verdict.fix { background: var(--red-bg); } .verdict.improve { background: var(--amber-bg); } .verdict.ok { background: var(--green-bg); }
+  .verdict .tag { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .verdict h2 { margin: 6px 0; font-size: clamp(28px, 4.5vw, 38px); }
+  .verdict.fix h2 { color: var(--red); } .verdict.improve h2 { color: var(--amber); } .verdict.ok h2 { color: var(--green); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
+  .stat { background: rgba(255,255,255,.75); border-radius: 14px; padding: 16px; }
+  .stat b { display: block; font-size: 26px; letter-spacing: -.02em; }
+  .stat span { color: var(--muted); font-size: 14px; }
+  .first { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-top: 16px; }
+  .first ol { margin: 8px 0 0; padding-left: 22px; }
+  .first li { margin: 4px 0; }
+  .first a { color: var(--ink); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .group h2 { margin-top: 36px; display: flex; gap: 10px; align-items: center; font-size: 22px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 14px;
+          padding: 18px 20px; margin-bottom: 12px; scroll-margin-top: 80px; }
+  .lvl-fix { border-left-color: var(--red); } .lvl-improve { border-left-color: #e0a43a; }
+  .card header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 6px; }
+  .count { font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 99px; white-space: nowrap; }
+  .lvl-fix .count { background: var(--red-bg); color: var(--red); }
+  .lvl-improve .count { background: var(--amber-bg); color: var(--amber); }
+  .why { color: var(--muted); font-size: 15px; }
+  .fixbox { background: var(--green-bg); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 15px; }
+  .fixbox b { color: var(--green); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { font: 12.5px ui-monospace, Menlo, monospace; background: #f2f1ed; border-radius: 6px; padding: 3px 8px; max-width: 100%;
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  details.more summary { cursor: pointer; color: var(--accent); font-size: 14px; margin-top: 10px; }
+  .cta { margin-top: 40px; padding: 28px; border-radius: 20px; background: linear-gradient(135deg, #eef1fd, #f3efff); }
+  .faq details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; }
+  .faq summary { cursor: pointer; list-style: none; padding: 16px 20px; font-weight: 600; display: flex; justify-content: space-between; gap: 12px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; color: var(--accent); font-size: 22px; line-height: 1; font-weight: 400; }
+  .faq details[open] summary::after { content: "\2212"; }
+  .faq .a { padding: 0 20px 16px; color: var(--muted); }
+  .faq .a p:last-child { margin: 0; }
+  footer { margin: 72px 0 40px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+  footer a { color: inherit; }
+  .hidden { display: none !important; }
+  @media (max-width: 560px) { nav .links a:not(.gh) { display: none; } .panel { padding: 16px; } }
+  @media print {
+    nav, .no-print, header.hero, section.block, footer { display: none !important; }
+    body { background: #fff; } #results { padding: 0; } .card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#"><i></i>agentcheck</a>
+    <div class="links"><a href="#how">How it works</a><a href="#faq">Questions</a><a class="gh" href="https://github.com/Archik2025/agentcheck">GitHub</a></div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="hero" id="start">
+    <span class="eyebrow">Free agent-readiness scan</span>
+    <h1>Is your API agent ready?</h1>
+    <p class="lead">AI agents read your API's descriptions to decide what to call. Drop in your spec and see what confuses them, and exactly how to fix it.</p>
+
+    <div class="panel no-print">
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose an OpenAPI file">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <strong>Drop your OpenAPI file here</strong>
+        <span>or click to choose one &middot; JSON or YAML &middot; OpenAPI 3</span>
+        <input type="file" id="file" accept=".json,.yaml,.yml,application/json,text/yaml" hidden>
+      </div>
+      <div class="or">or</div>
+      <div class="row">
+        <input type="url" id="url" placeholder="Paste a link, like https://api.example.com/openapi.json" aria-label="Link to your spec">
+        <button id="scanUrl">Scan link</button>
+      </div>
+      <div id="pasteBox" class="hidden">
+        <textarea id="paste" placeholder="Paste your OpenAPI spec here (JSON or YAML)" aria-label="Spec text"></textarea>
+        <div class="row" style="margin-top:10px"><button id="scanPaste">Scan text</button></div>
+      </div>
+      <div class="under">
+        <div class="examples">Try:
+          <button class="ghost" data-example="examples/github.json">GitHub</button>
+          <button class="ghost" data-example="https://petstore3.swagger.io/api/v3/openapi.json">Petstore</button>
+          <button class="ghost" data-example="https://raw.githubusercontent.com/stripe/openapi/master/openapi/spec3.json">Stripe (large)</button>
+        </div>
+        <div style="display:flex; gap:16px; align-items:center">
+          <button class="plain" id="showPaste">Paste text instead</button>
+          <span class="engine" id="engine"><i></i><span>Scanner loading</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="trust">
+      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Runs in your browser. Your spec is never uploaded.</span>
+      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Free, no sign-up</span>
+      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Results in seconds</span>
+    </div>
+
+    <div class="status no-print" id="status" role="status" aria-live="polite"><div class="spinner"></div><div id="statusText"></div></div>
+  </header>
+
+  <section id="results" aria-live="polite">
+    <div class="verdict" id="verdict">
+      <div class="tag" id="verdictTag"></div>
+      <h2 id="verdictTitle"></h2>
+      <p id="verdictText"></p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="first" id="first"><h3>Start here</h3><ol id="firstList"></ol></div>
+    <div class="actions no-print">
+      <button id="download">Download report</button>
+      <button class="ghost" id="print">Save as PDF</button>
+      <button class="ghost" id="again">Scan another spec</button>
+    </div>
+    <div class="group" id="fixSection"><h2><span class="dot" style="background:var(--red)"></span>Must fix</h2>
+      <p class="why">These block agents or lead them to the wrong action.</p><div id="fixList"></div></div>
+    <div class="group" id="improveSection"><h2><span class="dot" style="background:#e0a43a"></span>Should improve</h2>
+      <p class="why">These make agent mistakes more likely.</p><div id="improveList"></div></div>
+    <div class="cta">
+      <h2>Want proof with a real agent?</h2>
+      <p>This scan reads your descriptions. It cannot show what an agent actually does. The agentcheck agent test has a real agent, like Claude Code, answer real questions with your real API. Every call is recorded, every answer is checked against your API, and you can measure whether your fixes worked.</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/Archik2025/agentcheck#2-test-with-a-real-agent">Run the free agent test</a>
+        <a class="btn ghost hidden" id="auditLink" href="#">Get a full audit</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <h2>How it works</h2>
+    <p class="sub">Agents never see your docs site. They see a list of tools built from your API spec: names, descriptions and inputs. agentcheck reads that list the way an agent would.</p>
+    <div class="steps">
+      <div class="step"><b>1</b><h3>Add your spec</h3><p>Drop in your OpenAPI file, paste a link, or paste the text.</p></div>
+      <div class="step"><b>2</b><h3>It reads like an agent</h3><p>Every endpoint is checked for the problems that make agents pick the wrong tool, send wrong inputs or give up.</p></div>
+      <div class="step"><b>3</b><h3>Get fixes</h3><p>Each problem comes with why it matters, how to fix it, an example, and every place it appears.</p></div>
+    </div>
+
+    <h2 style="margin-top:48px">The scan and the agent test</h2>
+    <p class="sub">The scan is the fast first step. The agent test is the proof.</p>
+    <table class="compare">
+      <tr><th></th><th>Free scan (this page)</th><th>Agent test</th></tr>
+      <tr><td>What it does</td><td>Reads your spec and flags known problems</td><td>A real agent answers real questions with your live API</td></tr>
+      <tr><td>Time</td><td>Seconds</td><td>About 10 minutes for 60 attempts</td></tr>
+      <tr><td>Needs</td><td>Just your spec</td><td>Your spec, test questions, and Claude Code or Codex</td></tr>
+      <tr><td>Calls your API</td><td class="no">Never</td><td>Read requests only. Writes are always blocked.</td></tr>
+      <tr><td>Proves agents succeed</td><td class="no">No</td><td class="yes">Yes, with every call and answer on record</td></tr>
+      <tr><td>Shows if a fix worked</td><td class="no">No</td><td class="yes">Yes, before and after</td></tr>
+    </table>
+  </section>
+
+  <section class="block faq" id="faq">
+    <h2>Questions</h2>
+    <p class="sub">The obvious ones, answered straight.</p>
+
+    <details><summary>Isn't this what MCP is for?</summary><div class="a">
+      <p>MCP solves a different problem. It is the standard plug that connects an agent to tools: how the agent finds them and calls them.</p>
+      <p>MCP does not make the tools good. An MCP tool is still a name, a description and a list of inputs that someone wrote, and most MCP servers are generated straight from the API spec. A vague spec becomes a vague MCP server. MCP also does nothing about size: 600 endpoints are 600 tools either way.</p>
+      <p>MCP is how the agent reaches your API. agentcheck checks whether what it finds there is good enough to use. The agent test even uses MCP to connect the agent to your API.</p>
+    </div></details>
+
+    <details><summary>Why not just paste my spec into Claude or ChatGPT?</summary><div class="a">
+      <p>You can, and for a small spec it is a fair quick check. But you get an opinion, and it changes every time you ask. Large specs often do not fit, or get skimmed.</p>
+      <p>This scan gives the same answer every time, handles specs of any size, and lists every affected endpoint, so you can track progress. The agent test goes further: it does not guess what might confuse an agent, it shows what actually does. In our GitHub test, the docs looked fine, but the agent still miscounted a list of 69 tags. No review would have predicted that.</p>
+    </div></details>
+
+    <details><summary>Is my spec uploaded anywhere?</summary><div class="a">
+      <p>No. The scan runs inside your browser. The page downloads the scanner once, and your spec never leaves your computer. If you paste a link, your browser fetches the spec directly from that link.</p>
+    </div></details>
+
+    <details><summary>What does "agent ready" mean?</summary><div class="a">
+      <p>An agent can find the right endpoint, send the right inputs, understand the answer and recover from errors, using only what your spec says. Agents cannot ask a colleague or guess from experience the way a developer can, so gaps that humans work around become failures.</p>
+    </div></details>
+
+    <details><summary>If the scan finds nothing, will agents succeed?</summary><div class="a">
+      <p>Not necessarily. The scan follows rules about the text agents read. It catches common problems, not every one. Only the agent test proves an agent succeeds. GitHub's API scans well, yet a real agent still failed 3 of 60 attempts.</p>
+    </div></details>
+
+    <details><summary>What is the token number?</summary><div class="a">
+      <p>It estimates how much of an agent's memory your API takes when every endpoint is offered as a tool. That space is taken before the agent does any work, and agents choose tools less reliably from big sets. Stripe's full API is about 650,000 tokens. Many APIs offer agents a smaller, focused set of tools instead.</p>
+    </div></details>
+
+    <details><summary>Which formats work?</summary><div class="a">
+      <p>OpenAPI 3.0 and 3.1, as JSON or YAML. Swagger 2 files need converting first, for example at converter.swagger.io. GraphQL and gRPC are not supported yet.</p>
+    </div></details>
+
+    <details><summary>What does the agent test cost?</summary><div class="a">
+      <p>Nothing extra if you already use Claude Code or Codex. It runs on your own subscription, with no API key. A full run of 60 attempts takes about 10 minutes. It needs Python and a few commands for now. See the <a href="https://github.com/Archik2025/agentcheck">setup steps on GitHub</a>.</p>
+    </div></details>
+
+    <details><summary>Does any of this change my API or my data?</summary><div class="a">
+      <p>No. The scan never contacts your API. The agent test sends read requests only. Any attempt to create, change or delete something is blocked before it is sent, and counts as a failure.</p>
+    </div></details>
+
+    <details><summary>Is it really free?</summary><div class="a">
+      <p>Yes. The scan and the agent test are free and open source. The code is <a href="https://github.com/Archik2025/agentcheck">on GitHub</a>.</p>
+    </div></details>
+  </section>
+
+  <footer>
+    agentcheck is free and open source. <a href="https://github.com/Archik2025/agentcheck">Source on GitHub</a>.
+    The scan is a guide, not a guarantee.
+  </footer>
+</main>
+
+<script>
+// Set this to your Upwork, Contra or Fiverr page to show a "Get a full audit" button.
+const AUDIT_URL = "";
+
+const $ = (id) => document.getElementById(id);
+const worker = new Worker("worker.js");
+let ready = false, pending = null, last = null;
+
+function status(text, isError = false) {
+  const box = $("status");
+  box.classList.toggle("show", Boolean(text));
+  box.classList.toggle("error", isError);
+  $("statusText").textContent = text || "";
+}
+
+worker.onmessage = (e) => {
+  const m = e.data;
+  if (m.type === "ready") {
+    ready = true;
+    $("engine").classList.add("on");
+    $("engine").lastElementChild.textContent = "Scanner ready";
+    if (pending !== null) { const t = pending; pending = null; runScan(t); }
+  } else if (m.type === "failed") {
+    $("engine").lastElementChild.textContent = "Scanner failed to load";
+    status("The scanner could not load. Check your internet connection and reload the page. (" + m.error + ")", true);
+    setBusy(false);
+  } else if (m.type === "result") {
+    setBusy(false);
+    if (m.result.error) { status(m.result.error, true); return; }
+    status("");
+    show(m.result);
+  }
+};
+
+function setBusy(busy) {
+  document.querySelectorAll(".panel button").forEach((b) => (b.disabled = busy));
+}
+
+function runScan(text) {
+  $("results").style.display = "none";
+  setBusy(true);
+  if (!ready) {
+    pending = text;
+    status("Getting the scanner ready. The first scan takes about 10 seconds.");
+    return;
+  }
+  const mb = text.length / 1e6;
+  status(mb > 2 ? `Scanning a large spec (${mb.toFixed(1)} MB). This can take up to a minute.` : "Scanning...");
+  worker.postMessage({ text });
+}
+
+async function fetchAndScan(url) {
+  setBusy(true);
+  status("Fetching the spec...");
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`the server answered ${r.status}`);
+    runScan(await r.text());
+  } catch (err) {
+    setBusy(false);
+    status(`Could not fetch that link (${err.message}). Many sites do not let browsers fetch their files. ` +
+           "Download the spec and drop the file here instead.", true);
+  }
+}
+
+function readFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => runScan(String(reader.result));
+  reader.onerror = () => status("Could not read that file.", true);
+  reader.readAsText(file);
+}
+
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } };
+$("file").onchange = (e) => { readFile(e.target.files[0]); e.target.value = ""; };
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => readFile(e.dataTransfer.files[0]));
+$("scanUrl").onclick = () => { const u = $("url").value.trim(); if (u) fetchAndScan(u); else $("url").focus(); };
+$("url").onkeydown = (e) => { if (e.key === "Enter") $("scanUrl").click(); };
+$("showPaste").onclick = () => { $("pasteBox").classList.toggle("hidden"); $("paste").focus(); };
+$("scanPaste").onclick = () => { const t = $("paste").value.trim(); if (t) runScan(t); };
+document.querySelectorAll("[data-example]").forEach((b) => (b.onclick = () => fetchAndScan(b.dataset.example)));
+$("again").onclick = () => { $("results").style.display = "none"; $("start").scrollIntoView({ behavior: "smooth" }); };
+$("print").onclick = () => window.print();
+$("download").onclick = () => {
+  if (!last) return;
+  const name = "agent-readiness-" + (last.summary.title || "api").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".md";
+  const url = URL.createObjectURL(new Blob([last.report], { type: "text/markdown" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  URL.revokeObjectURL(url);
+};
+if (AUDIT_URL) { $("auditLink").href = AUDIT_URL; $("auditLink").classList.remove("hidden"); }
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+function show(r) {
+  last = r;
+  const s = r.summary, checks = r.checks;
+  const nFix = r.findings.filter((f) => checks[f.code].level === "fix").length;
+  const nImp = r.findings.length - nFix;
+  $("verdict").className = "verdict " + (nFix ? "fix" : nImp ? "improve" : "ok");
+  $("verdictTag").textContent = `${s.title} ${s.version}`.trim();
+  if (nFix) {
+    $("verdictTitle").textContent = "Not agent ready yet";
+    $("verdictText").textContent = `${plural(nFix, "problem blocks or misleads", "problems block or mislead")} agents. Fix ${nFix === 1 ? "it" : "these"} first. ` +
+      (nImp ? `There ${nImp === 1 ? "is" : "are"} also ${plural(nImp, "smaller thing", "smaller things")} to improve.` : "");
+  } else if (nImp) {
+    $("verdictTitle").textContent = "Almost there";
+    $("verdictText").textContent = `Nothing blocks agents. ${plural(nImp, "thing", "things")} would make them more reliable.`;
+  } else {
+    $("verdictTitle").textContent = "No problems found";
+    $("verdictText").textContent = "This scan found nothing to fix. Run the agent test to prove it with a real agent.";
+  }
+  const stats = $("stats");
+  stats.replaceChildren();
+  [[s.operations.toLocaleString(), "endpoints"],
+   [s.writes.toLocaleString(), "of them change data"],
+   ["~" + s.tokens.toLocaleString(), "tokens to give every endpoint to an agent"]].forEach(([b, t]) => {
+    const d = el("div", "stat"); d.append(el("b", "", b), el("span", "", t)); stats.append(d);
+  });
+
+  const order = [];
+  for (const [level, listId, sectionId] of [["fix", "fixList", "fixSection"], ["improve", "improveList", "improveSection"]]) {
+    const list = $(listId);
+    list.replaceChildren();
+    const codes = Object.keys(checks).filter((c) => checks[c].level === level && r.findings.some((f) => f.code === c));
+    $(sectionId).style.display = codes.length ? "" : "none";
+    for (const code of codes) {
+      const hits = r.findings.filter((f) => f.code === code);
+      const c = checks[code];
+      order.push([code, c.label, hits.length]);
+      const card = el("div", "card lvl-" + level);
+      card.id = "check-" + code;
+      const head = el("header");
+      head.append(el("h3", "", c.label), el("span", "count", plural(hits.length, "place", "places")));
+      const fix = el("div", "fixbox");
+      fix.append(el("b", "", "How to fix: "), document.createTextNode(c.fix));
+      card.append(head, el("p", "why", c.why), fix, chips(hits.slice(0, 8)));
+      if (hits.length > 8) {
+        const more = el("details", "more");
+        more.append(el("summary", "", `Show all ${hits.length.toLocaleString()}`), chips(hits.slice(8)));
+        card.append(more);
+      }
+      list.append(card);
+    }
+  }
+  const first = $("firstList");
+  first.replaceChildren();
+  order.slice(0, 3).forEach(([code, label, n]) => {
+    const li = el("li"); const a = el("a", "", `${label} (${n.toLocaleString()})`); a.href = "#check-" + code; li.append(a); first.append(li);
+  });
+  $("first").style.display = order.length ? "" : "none";
+  $("results").style.display = "block";
+  $("results").scrollIntoView({ behavior: "smooth" });
+}
+
+function chips(hits) {
+  const box = el("div", "chips");
+  for (const f of hits) {
+    const label = [f.op, f.detail].filter(Boolean).join(" · ");
+    if (!label) continue;
+    const chip = el("span", "chip", label);
+    chip.title = label;
+    box.append(chip);
+  }
+  return box;
+}
+</script>
+</body>
+</html>
