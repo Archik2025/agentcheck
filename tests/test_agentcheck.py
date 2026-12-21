@@ -333,3 +333,10 @@ def test_mcp_task_session(tmp_path):
 def test_contains(truth, given, ok):
     from agentcheck.grade import contains
     assert contains(truth, given) is ok
+
+
+def test_web_page_copies_are_current():
+    import pathlib, runpy
+    copies = runpy.run_path("scripts/build_site.py")["COPIES"]
+    for src, dst in copies.items():
+        assert pathlib.Path(src).read_bytes() == pathlib.Path(dst).read_bytes(), f"Run scripts/build_site.py ({dst} is stale)"
