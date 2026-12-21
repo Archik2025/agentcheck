@@ -2,6 +2,8 @@
 
 **agentcheck** answers that question. Give it your OpenAPI spec and find out whether AI agents can use your API, where they fail, and what to fix.
 
+**[Try the free scan in your browser →](https://archik2025.github.io/agentcheck/)** No install, and your spec never leaves your computer.
+
 It works in two stages:
 
 1. **Scan.** Free and instant. It reads the text an agent would see and lists what tends to trip agents up. No model, no network, no account.
@@ -19,7 +21,7 @@ Python 3.11 or later, on Mac or Linux.
 
 ## 1. Scan a spec
 
-**In your browser, no install:** open the web scanner and drop in your spec. It runs entirely in your browser, so your spec is never uploaded. The page lives in `docs/`. To try it locally: `python -m http.server 8765 --directory docs`, then open http://localhost:8765.
+**In your browser, no install:** open the [web scanner](https://archik2025.github.io/agentcheck/) and drop in your spec. It runs entirely in your browser, so your spec is never uploaded. The page lives in `docs/`. To run it locally: `python -m http.server 8765 --directory docs`, then open http://localhost:8765.
 
 **From the command line:**
 
