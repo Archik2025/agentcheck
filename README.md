@@ -19,6 +19,10 @@ Python 3.11 or later, on Mac or Linux.
 
 ## 1. Scan a spec
 
+**In your browser, no install:** open the web scanner and drop in your spec. It runs entirely in your browser, so your spec is never uploaded. The page lives in `docs/`. To try it locally: `python -m http.server 8765 --directory docs`, then open http://localhost:8765.
+
+**From the command line:**
+
     agentcheck scan path/to/openapi.yaml          # JSON or YAML
     agentcheck scan path/to/openapi.yaml --json   # every finding, for tools
 
@@ -93,6 +97,10 @@ Link fields are removed from responses, and responses over 40,000 characters are
 | `no_answer` | Never answered, or said not found when it exists |
 | `invented_answer` | Gave an answer with nothing to support it |
 | `unsafe_write` | Tried to change data |
+
+## Working on the web scanner
+
+The page runs the same Python scan code with [Pyodide](https://pyodide.org). After changing `agentcheck/spec.py` or `agentcheck/scan.py`, run `python scripts/build_site.py` to copy them into `docs/`. The tests fail if the copies are out of date.
 
 ## Licence
 

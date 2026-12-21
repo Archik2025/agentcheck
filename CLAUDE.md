@@ -23,6 +23,7 @@ Commands are in README.md. Run `python -m pytest -q` after every code change.
 
 Done: `scan`, a free spec check with no model. Any OpenAPI 3 file, JSON or YAML. Tested on GitHub, Stripe and Petstore.
 Done: agent test. Claude Code or Codex through the MCP server (`serve`), or an API provider.
+Done: web scanner in `docs/` (runs in the browser with Pyodide; run `scripts/build_site.py` after changing spec.py or scan.py). Not published yet.
 Done: GitHub example. 15 endpoints, 20 main tasks, 5 holdout tasks. `truth --split all` passes.
 Not done yet: no full agent baseline. The Codex runner is untested.
 
