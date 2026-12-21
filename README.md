@@ -106,4 +106,8 @@ The page runs the same Python scan code with [Pyodide](https://pyodide.org). Aft
 
 ## Licence
 
-MIT. The GitHub spec slice comes from [github/rest-api-description](https://github.com/github/rest-api-description) (MIT).
+Copyright (c) 2026 Abhiroop Datta. agentcheck is free and open source under the [MIT License](LICENSE).
+
+> **What is the MIT License?** A standard open-source licence used by millions of projects. It is named after the university where it was first written, which has no connection to agentcheck. agentcheck was created by and belongs to Abhiroop Datta. The licence lets anyone use, change and share the code, as long as they keep the copyright notice.
+
+The GitHub spec slice in `specs/` comes from [github/rest-api-description](https://github.com/github/rest-api-description), which GitHub publishes under the MIT License.
