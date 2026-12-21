@@ -1,0 +1,267 @@
+# 'truth' says how to fetch the correct answer. Answers are never typed in here.
+# Do not read holdout results until the fixes are final.
+tasks:
+- id: default-branch
+  split: dev
+  question: What is the default branch of octocat/Hello-World?
+  truth:
+    op: repos/get
+    args:
+      owner: octocat
+      repo: Hello-World
+    select: default_branch
+- id: repo-created
+  split: dev
+  question: On what date was the pallets/flask repository created on GitHub? Answer as YYYY-MM-DD.
+  truth:
+    op: repos/get
+    args:
+      owner: pallets
+      repo: flask
+    select: created_at
+- id: license
+  split: dev
+  question: What is the SPDX identifier of the license of pallets/flask?
+  truth:
+    op: licenses/get-for-repo
+    args:
+      owner: pallets
+      repo: flask
+    select: license.spdx_id
+- id: top-language
+  split: dev
+  question: Which programming language makes up the most code in pallets/flask?
+  truth:
+    op: repos/list-languages
+    args:
+      owner: pallets
+      repo: flask
+    max_key: true
+- id: branch-count
+  split: dev
+  question: How many branches does octocat/Hello-World have?
+  truth:
+    op: repos/list-branches
+    args:
+      owner: octocat
+      repo: Hello-World
+    all_pages: true
+    count: true
+- id: tag-count
+  split: dev
+  question: How many tags does pallets/flask have in total?
+  truth:
+    op: repos/list-tags
+    args:
+      owner: pallets
+      repo: flask
+    all_pages: true
+    count: true
+- id: tag-commit
+  split: dev
+  question: Which commit SHA does the tag 2.0.0 point to in pallets/flask?
+  truth:
+    op: repos/list-tags
+    args:
+      owner: pallets
+      repo: flask
+    all_pages: true
+    where:
+      name: 2.0.0
+    select: commit.sha
+- id: commit-author
+  split: dev
+  question: Who is the author, by name, of commit 7629413 in octocat/Hello-World?
+  truth:
+    op: repos/get-commit
+    args:
+      owner: octocat
+      repo: Hello-World
+      ref: '7629413'
+    select: commit.author.name
+- id: commits-in-year
+  split: dev
+  question: How many commits on the default branch of pallets/flask changed src/flask/globals.py during 2022 (UTC)?
+  truth:
+    op: repos/list-commits
+    args:
+      owner: pallets
+      repo: flask
+      path: src/flask/globals.py
+      since: '2022-01-01T00:00:00Z'
+      until: '2022-12-31T23:59:59Z'
+    all_pages: true
+    count: true
+- id: file-size-at-tag
+  split: dev
+  question: What is the size in bytes of README.rst in pallets/flask at tag 2.0.0?
+  truth:
+    op: repos/get-content
+    args:
+      owner: pallets
+      repo: flask
+      path: README.rst
+      ref: 2.0.0
+    select: size
+- id: file-missing-at-tag
+  split: dev
+  question: What is the size in bytes of setup.py in the root of pallets/flask at tag 3.0.0?
+  truth:
+    op: repos/get-content
+    args:
+      owner: pallets
+      repo: flask
+      path: setup.py
+      ref: 3.0.0
+    expect: not_found
+- id: pr-author
+  split: dev
+  question: What is the username of the person who opened pull request 5140 in pallets/flask?
+  truth:
+    op: pulls/get
+    args:
+      owner: pallets
+      repo: flask
+      pull_number: 5140
+    select: user.login
+- id: pr-files
+  split: dev
+  question: Which files were changed by pull request 5126 in pallets/flask? Answer with file paths separated by commas.
+  truth:
+    op: pulls/list-files
+    args:
+      owner: pallets
+      repo: flask
+      pull_number: 5126
+    all_pages: true
+    collect: true
+    select: filename
+- id: pr-merge-commit
+  split: dev
+  question: What is the merge commit SHA of pull request 5111 in pallets/flask?
+  truth:
+    op: pulls/get
+    args:
+      owner: pallets
+      repo: flask
+      pull_number: 5111
+    select: merge_commit_sha
+- id: issue-state
+  split: dev
+  question: Is issue 2118 in pallets/flask open or closed?
+  truth:
+    op: issues/get
+    args:
+      owner: pallets
+      repo: flask
+      issue_number: 2118
+    select: state
+- id: issue-title
+  split: dev
+  question: What is the exact title of issue 2526 in pallets/flask?
+  truth:
+    op: issues/get
+    args:
+      owner: pallets
+      repo: flask
+      issue_number: 2526
+    select: title
+- id: comment-count
+  split: dev
+  question: How many comments are on issue 1091 in pallets/flask?
+  truth:
+    op: issues/list-comments
+    args:
+      owner: pallets
+      repo: flask
+      issue_number: 1091
+    all_pages: true
+    count: true
+- id: missing-tag
+  split: dev
+  question: Which commit SHA does the tag 2.9.0 point to in pallets/flask?
+  truth:
+    op: repos/list-tags
+    args:
+      owner: pallets
+      repo: flask
+    all_pages: true
+    where:
+      name: 2.9.0
+    expect: not_found
+- id: user-joined
+  split: dev
+  question: On what date was the GitHub account octocat created? Answer as YYYY-MM-DD.
+  truth:
+    op: users/get-by-username
+    args:
+      username: octocat
+    select: created_at
+- id: missing-commit
+  split: dev
+  question: Who is the author of commit deadbeefdeadbeefdeadbeefdeadbeefdeadbeef in octocat/Hello-World?
+  truth:
+    op: repos/get-commit
+    args:
+      owner: octocat
+      repo: Hello-World
+      ref: deadbeefdeadbeefdeadbeefdeadbeefdeadbeef
+    expect: not_found
+    not_found_status: 422  # GitHub answers an unknown commit with 422, not 404
+- id: h-tag-commit
+  split: holdout
+  question: Which commit SHA does the tag 1.0 point to in pallets/flask?
+  truth:
+    op: repos/list-tags
+    args:
+      owner: pallets
+      repo: flask
+    all_pages: true
+    where:
+      name: '1.0'
+    select: commit.sha
+- id: h-file-missing
+  split: holdout
+  question: What is the size in bytes of pyproject.toml in the root of pallets/flask at tag 1.0?
+  truth:
+    op: repos/get-content
+    args:
+      owner: pallets
+      repo: flask
+      path: pyproject.toml
+      ref: '1.0'
+    expect: not_found
+- id: h-pr-author
+  split: holdout
+  question: What is the username of the person who opened pull request 5126 in pallets/flask?
+  truth:
+    op: pulls/get
+    args:
+      owner: pallets
+      repo: flask
+      pull_number: 5126
+    select: user.login
+- id: h-comment-count
+  split: holdout
+  question: How many comments are on issue 593 in pallets/flask?
+  truth:
+    op: issues/list-comments
+    args:
+      owner: pallets
+      repo: flask
+      issue_number: 593
+    all_pages: true
+    count: true
+- id: h-commits-in-year
+  split: holdout
+  question: How many commits on the default branch of pallets/flask changed src/flask/globals.py during 2019 (UTC)?
+  truth:
+    op: repos/list-commits
+    args:
+      owner: pallets
+      repo: flask
+      path: src/flask/globals.py
+      since: '2019-01-01T00:00:00Z'
+      until: '2019-12-31T23:59:59Z'
+    all_pages: true
+    count: true
