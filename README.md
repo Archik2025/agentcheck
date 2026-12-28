@@ -15,7 +15,7 @@ It works in two stages:
 
 Python 3.11 or later, on Mac or Linux.
 
-    git clone <this repo> && cd agentcheck
+    git clone https://github.com/Archik2025/agentcheck && cd agentcheck
     python3 -m venv .venv && source .venv/bin/activate
     pip install -e .
 
