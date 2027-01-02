@@ -7,149 +7,168 @@
 <meta name="description" content="Free scan of your OpenAPI spec. See what stops AI agents from using your API, and how to fix it. Runs in your browser.">
 <style>
   :root {
-    --ink: #17171a; --muted: #62626b; --soft: #8a8a93; --line: #e7e6e2; --paper: #f8f7f4; --card: #ffffff;
-    --accent: #3056e6; --accent-soft: #eef1fd; --red: #c0392b; --red-bg: #fcecea; --amber: #a35f00;
-    --amber-bg: #fdf3e1; --green: #23784a; --green-bg: #e7f4ec; --radius: 16px;
-    --shadow: 0 1px 2px rgba(20,20,30,.04), 0 8px 24px rgba(20,20,30,.06);
+    --ink: #17171a; --muted: #5c5c65; --line: #e3e1dc; --field: #85838a; --paper: #f8f7f4; --card: #ffffff; --tint: #f1f0ec;
+    --accent: #3056e6; --accent-dark: #2443bd; --on-accent: #ffffff; --accent-soft: #eef1fd;
+    --red: #b03226; --red-bg: #fcecea; --red-line: #f1c3bd; --amber: #8f5200; --amber-bg: #fdf3e1; --green: #23784a; --green-bg: #e7f4ec;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; --mono: ui-monospace, Menlo, Consolas, monospace;
+    --r-card: 12px; --r-control: 8px; --r-tag: 4px; --nav: 56px;
+    --ease: 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-         color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
-  a { color: var(--accent); }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav) + 24px); }
+  html, body { overflow-x: clip; }
+  body { margin: 0; font: 16px/1.6 var(--sans); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent); color: var(--on-accent); }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
-  nav { position: sticky; top: 0; z-index: 5; background: rgba(248,247,244,.9); backdrop-filter: blur(8px);
-        border-bottom: 1px solid var(--line); }
-  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; }
-  .logo { font-weight: 800; letter-spacing: -.01em; color: var(--ink); text-decoration: none; display: flex; gap: 8px; align-items: center; }
-  .logo i { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, #3056e6, #7b5cff); display: inline-block; }
-  nav .links a { color: var(--muted); text-decoration: none; margin-left: 20px; font-size: 15px; }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: var(--nav); }
+  .logo { font-weight: 600; color: var(--ink); text-decoration: none; display: flex; gap: 8px; align-items: center; }
+  .logo svg { color: var(--accent); }
+  nav .links { display: flex; gap: 20px; }
+  nav .links a { color: var(--muted); text-decoration: none; font-size: 15px; padding: 8px 0; }
   nav .links a:hover { color: var(--ink); }
-  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 16px; }
+  h1, h2, h3 { font-weight: 600; text-wrap: balance; overflow-wrap: break-word; }
+  h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 16px; }
   h2 { font-size: clamp(24px, 3.5vw, 30px); letter-spacing: -.02em; margin: 0 0 8px; line-height: 1.2; }
-  h3 { font-size: 17px; margin: 0; line-height: 1.35; }
-  p { margin: 0 0 12px; }
-  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft);
-             padding: 4px 12px; border-radius: 99px; margin-bottom: 18px; }
-  .lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 660px; }
-  header.hero { padding: 56px 0 8px; }
-  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 22px; margin-top: 30px; }
-  .drop { border: 2px dashed #cfcdc6; border-radius: var(--radius); padding: 34px 18px; text-align: center; cursor: pointer;
-          transition: border-color .15s, background .15s; }
-  .drop:hover, .drop.over, .drop:focus-visible { border-color: var(--accent); background: #f6f8ff; outline: none; }
+  h3 { font-size: 18px; margin: 0; line-height: 1.35; }
+  p { margin: 0 0 12px; text-wrap: pretty; }
+  .lead { font-size: clamp(18px, 2.2vw, 20px); line-height: 1.5; color: var(--muted); max-width: 660px; margin: 0; }
+  header.hero { padding: 64px 0 0; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin-top: 32px; }
+  .drop { border: 2px dashed var(--field); border-radius: var(--r-card); padding: 32px 16px; text-align: center; cursor: pointer;
+          transition: border-color var(--ease), background-color var(--ease); }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
   .drop svg { color: var(--accent); margin-bottom: 8px; }
-  .drop strong { display: block; font-size: 19px; }
+  .drop strong { display: block; font-size: 18px; font-weight: 600; }
   .drop span { color: var(--muted); font-size: 15px; }
-  .or { display: flex; align-items: center; gap: 12px; color: var(--soft); font-size: 13px; margin: 16px 0; }
-  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  input[type=url], textarea { flex: 1; min-width: 200px; font: inherit; padding: 11px 14px; border: 1px solid var(--line);
-          border-radius: 12px; background: #fcfcfb; }
-  input[type=url]:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
-  textarea { width: 100%; min-height: 150px; font: 13px/1.5 ui-monospace, Menlo, monospace; margin-top: 12px; }
-  button, .btn { font: inherit; font-weight: 600; font-size: 15px; padding: 11px 18px; border-radius: 12px; border: 1px solid var(--accent);
-          background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-  button:hover, .btn:hover { filter: brightness(1.06); }
-  .ghost { background: transparent !important; color: var(--accent) !important; }
-  .plain { background: none; border: none; color: var(--muted); padding: 0; font-weight: 500; text-decoration: underline; font-size: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .panel .row { margin-top: 12px; }
+  input[type=url], textarea { flex: 1; min-width: 200px; font: inherit; color: var(--ink); padding: 8px 12px; border: 1px solid var(--field);
+          border-radius: var(--r-control); background: var(--card); caret-color: var(--accent); }
+  input[type=url] { height: 44px; }
+  ::placeholder { color: var(--muted); opacity: 1; }
+  textarea { width: 100%; min-height: 152px; font: 13px/1.5 var(--mono); margin-top: 12px; display: block; }
+  button, .btn { font: inherit; font-weight: 600; font-size: 15px; min-height: 44px; padding: 8px 16px; border-radius: var(--r-control);
+          border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; text-decoration: none;
+          display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+          transition: background-color var(--ease), border-color var(--ease); }
+  button:hover, .btn:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
+  .ghost:hover { background: var(--tint); border-color: var(--field); }
+  .plain { background: none; border-color: transparent; color: var(--muted); padding: 0; font-weight: 400; text-decoration: underline;
+           text-underline-offset: 3px; font-size: 14px; }
+  .plain:hover { background: none; border-color: transparent; color: var(--ink); }
   button:disabled { opacity: .5; cursor: wait; }
-  .under { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-  .examples { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .examples button { padding: 5px 12px; font-size: 14px; border-radius: 99px; }
-  .engine { font-size: 13px; color: var(--soft); display: flex; align-items: center; gap: 6px; }
-  .engine i { width: 8px; height: 8px; border-radius: 50%; background: #d0a400; display: inline-block; }
-  .engine.on i { background: var(--green); }
-  .trust { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 18px; color: var(--muted); font-size: 14px; }
-  .trust span { display: flex; gap: 6px; align-items: center; }
-  .trust svg { color: var(--green); flex: none; }
-  .status { margin-top: 20px; padding: 14px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: none; }
+  .under { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; }
+  .under > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: 14px; }
+  .under .examples { gap: 8px; }
+  .examples button { min-height: 36px; padding: 4px 12px; font-size: 14px; font-weight: 400; }
+  .trust { list-style: none; display: flex; gap: 8px 24px; flex-wrap: wrap; margin: 16px 0 0; padding: 0; color: var(--muted); font-size: 14px; }
+  .trust li { display: flex; gap: 8px; align-items: flex-start; }
+  .trust svg { color: var(--green); flex: none; margin-top: 3px; }
+  .status { scroll-margin: 24px; margin-top: 20px; padding: 12px 16px; border-radius: var(--r-card); background: var(--card); border: 1px solid var(--line); display: none; }
   .status.show { display: flex; gap: 12px; align-items: center; }
-  .status.error { background: var(--red-bg); border-color: #f1c3bd; color: var(--red); }
+  .status.error { background: var(--red-bg); border-color: var(--red-line); color: var(--red); }
   .spinner { width: 18px; height: 18px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
              animation: spin .8s linear infinite; flex: none; }
   .status.error .spinner { display: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  section.block { padding: 64px 0 0; }
-  .sub { color: var(--muted); margin-bottom: 26px; max-width: 640px; }
-  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
-  .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
-  .step b { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft);
-            color: var(--accent); font-size: 14px; margin-bottom: 12px; }
-  .step p { color: var(--muted); font-size: 15px; margin: 6px 0 0; }
-  table.compare { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line);
-                  border-radius: var(--radius); overflow: hidden; font-size: 15px; }
-  .compare th, .compare td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .compare tr:last-child td { border-bottom: none; }
-  .compare th { background: #fafaf8; font-size: 14px; color: var(--muted); font-weight: 600; }
-  .compare td:first-child { color: var(--muted); width: 34%; }
-  .yes { color: var(--green); font-weight: 600; } .no { color: var(--soft); }
-  #results { display: none; padding-top: 34px; }
-  .verdict { padding: 28px; border-radius: 20px; }
+  section.block { padding: 80px 0 0; scroll-margin-top: -56px; }
+  .block h2 + .sub { margin-bottom: 24px; }
+  .sub { color: var(--muted); max-width: 640px; }
+  .steps { list-style: none; margin: 0 0 64px; padding: 0; display: grid; grid-template-columns: 2fr 3fr 3fr; gap: 32px; counter-reset: step; }
+  .steps li { counter-increment: step; border-top: 1px solid var(--field); padding-top: 12px; }
+  .steps h3::before { content: counter(step) ". "; }
+  .steps p { color: var(--muted); font-size: 15px; margin: 4px 0 0; }
+  table.compare { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .compare th, .compare td { text-align: left; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-weight: 400; }
+  .compare thead th { font-weight: 600; }
+  .compare thead th, .compare thead td { border-bottom-color: var(--field); }
+  .compare tbody th { color: var(--muted); width: 28%; }
+  .compare .yes { font-weight: 600; } .compare .no { color: var(--muted); }
+  #results { display: none; padding-top: 40px; }
+  #verdictTitle:focus { outline: none; }
+  .verdict { padding: 24px; border-radius: 20px; }
   .verdict.fix { background: var(--red-bg); } .verdict.improve { background: var(--amber-bg); } .verdict.ok { background: var(--green-bg); }
-  .verdict .tag { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  .verdict h2 { margin: 6px 0; font-size: clamp(28px, 4.5vw, 38px); }
+  .verdict .spec { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+  .verdict h2 { margin: 4px 0 8px; font-size: clamp(30px, 4.5vw, 40px); }
   .verdict.fix h2 { color: var(--red); } .verdict.improve h2 { color: var(--amber); } .verdict.ok h2 { color: var(--green); }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
-  .stat { background: rgba(255,255,255,.75); border-radius: 14px; padding: 16px; }
-  .stat b { display: block; font-size: 26px; letter-spacing: -.02em; }
-  .stat span { color: var(--muted); font-size: 14px; }
-  .first { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-top: 16px; }
-  .first ol { margin: 8px 0 0; padding-left: 22px; }
+  .stats { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 32px; margin: 16px 0 0; padding: 0; font-size: 15px; }
+  .stats b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .first { margin-top: 24px; }
+  .first ol { margin: 8px 0 0; padding-left: 20px; }
   .first li { margin: 4px 0; }
   .first a { color: var(--ink); }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-  .group h2 { margin-top: 36px; display: flex; gap: 10px; align-items: center; font-size: 22px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-  .card { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 14px;
-          padding: 18px 20px; margin-bottom: 12px; scroll-margin-top: 80px; }
-  .lvl-fix { border-left-color: var(--red); } .lvl-improve { border-left-color: #e0a43a; }
-  .card header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 6px; }
-  .count { font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 99px; white-space: nowrap; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+  .group h2 { margin-top: 56px; font-size: 24px; }
+  .group > .why { margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 20px; margin-bottom: 12px; }
+  .card > :last-child { margin-bottom: 0; }
+  .card header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 4px; }
+  .count { font-weight: 600; font-size: 13px; padding: 2px 8px; border-radius: var(--r-tag); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .lvl-fix .count { background: var(--red-bg); color: var(--red); }
   .lvl-improve .count { background: var(--amber-bg); color: var(--amber); }
   .why { color: var(--muted); font-size: 15px; }
-  .fixbox { background: var(--green-bg); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 15px; }
-  .fixbox b { color: var(--green); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip { font: 12.5px ui-monospace, Menlo, monospace; background: #f2f1ed; border-radius: 6px; padding: 3px 8px; max-width: 100%;
-          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  details.more summary { cursor: pointer; color: var(--accent); font-size: 14px; margin-top: 10px; }
-  .cta { margin-top: 40px; padding: 28px; border-radius: 20px; background: linear-gradient(135deg, #eef1fd, #f3efff); }
-  .faq details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; }
-  .faq summary { cursor: pointer; list-style: none; padding: 16px 20px; font-weight: 600; display: flex; justify-content: space-between; gap: 12px; }
+  .howto { font-size: 15px; max-width: 75ch; }
+  .howto b { font-weight: 600; }
+  .places { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
+  .places li { font: 13px/1.5 var(--mono); background: var(--tint); border-radius: var(--r-tag); padding: 4px 8px; max-width: 100%; overflow-wrap: anywhere; }
+  .places span { color: var(--muted); margin-left: 8px; }
+  details.more summary { cursor: pointer; color: var(--accent); font-size: 14px; padding: 12px 0 8px; width: fit-content; }
+  .cta { margin-top: 56px; padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+  .cta p { max-width: 70ch; }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq .sub + details { border-top: 1px solid var(--field); }
+  .faq summary { cursor: pointer; list-style: none; padding: 16px 0; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .faq summary:hover { color: var(--accent); }
   .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: "+"; color: var(--accent); font-size: 22px; line-height: 1; font-weight: 400; }
-  .faq details[open] summary::after { content: "\2212"; }
-  .faq .a { padding: 0 20px 16px; color: var(--muted); }
+  .faq summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px; border: solid var(--muted); border-width: 0 2px 2px 0;
+                        transform: translateY(-2px) rotate(45deg); }
+  .faq details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  .faq .a { padding: 0 0 20px; color: var(--muted); max-width: 68ch; }
   .faq .a p:last-child { margin: 0; }
-  footer { margin: 72px 0 40px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+  footer { margin: 80px 0 40px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
   footer a { color: inherit; }
-  footer p { margin: 0 0 6px; }
-  .info { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--soft);
-          background: transparent; color: var(--muted); font: italic 600 12px Georgia, serif; padding: 0; cursor: pointer;
-          vertical-align: 1px; margin-left: 2px; }
-  .info:hover, .info[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); filter: none; }
-  .licence-note { max-width: 560px; margin: 10px 0 4px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line);
-                  border-radius: 12px; color: var(--muted); font-size: 14px; }
+  footer p { margin: 0 0 8px; }
+  .info { min-height: 24px; font-size: inherit; margin-left: 4px; }
+  .licence-note { max-width: 560px; margin: 8px 0; padding: 12px 16px; background: var(--tint); border-radius: var(--r-control); }
   .hidden { display: none !important; }
-  @media (max-width: 560px) { nav .links a:not(.gh) { display: none; } .panel { padding: 16px; } }
+  @media (max-width: 640px) {
+    nav .links a:not(.gh) { display: none; }
+    header.hero { padding-top: 40px; }
+    .panel { padding: 16px; }
+    .panel .row > button { flex: 1 0 100%; }
+    .examples button { min-height: 44px; }
+    .steps { grid-template-columns: 1fr; gap: 24px; }
+    .compare tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); padding: 12px 0; gap: 4px 16px; }
+    .compare th, .compare td { border: 0; padding: 0; }
+    .compare tbody th { grid-column: 1 / -1; width: auto; }
+    .compare thead td { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+    .spinner { animation-duration: 3s; }
+  }
   @media print {
-    nav, .no-print, header.hero, section.block, footer { display: none !important; }
-    body { background: #fff; } #results { padding: 0; } .card { break-inside: avoid; }
+    nav, .no-print, header.hero, section.block, footer, details.more summary { display: none !important; }
+    body { background: none; } #results { padding: 0; }
+    .verdict { border: 1px solid var(--line); } .card header, .howto { break-inside: avoid; } .group h2, .card header { break-after: avoid; }
   }
 </style>
 </head>
 <body>
 <nav>
   <div class="wrap">
-    <a class="logo" href="#"><i></i>agentcheck</a>
+    <a class="logo" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect width="20" height="20" rx="5" fill="currentColor"/><path d="M5.5 10.5l3 3 6-7" stroke="var(--on-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>agentcheck</a>
     <div class="links"><a href="#how">How it works</a><a href="#faq">Questions</a><a class="gh" href="https://github.com/Archik2025/agentcheck">GitHub</a></div>
   </div>
 </nav>
 
 <main class="wrap">
   <header class="hero" id="start">
-    <span class="eyebrow">Free agent-readiness scan</span>
     <h1>Is your API agent ready?</h1>
     <p class="lead">AI agents read your API's descriptions to decide what to call. Drop in your spec and see what confuses them, and exactly how to fix it.</p>
 
@@ -157,17 +176,16 @@
       <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose an OpenAPI file">
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
         <strong>Drop your OpenAPI file here</strong>
-        <span>or click to choose one &middot; JSON or YAML &middot; OpenAPI 3</span>
+        <span>or choose one from your computer. OpenAPI 3, as JSON or YAML.</span>
         <input type="file" id="file" accept=".json,.yaml,.yml,application/json,text/yaml" hidden>
       </div>
-      <div class="or">or</div>
       <div class="row">
-        <input type="url" id="url" placeholder="Paste a link, like https://api.example.com/openapi.json" aria-label="Link to your spec">
+        <input type="url" id="url" placeholder="Or paste a link to your spec" aria-label="Link to your spec">
         <button id="scanUrl">Scan link</button>
       </div>
       <div id="pasteBox" class="hidden">
         <textarea id="paste" placeholder="Paste your OpenAPI spec here (JSON or YAML)" aria-label="Spec text"></textarea>
-        <div class="row" style="margin-top:10px"><button id="scanPaste">Scan text</button></div>
+        <div class="row"><button id="scanPaste">Scan text</button></div>
       </div>
       <div class="under">
         <div class="examples">Try:
@@ -175,28 +193,28 @@
           <button class="ghost" data-example="https://petstore3.swagger.io/api/v3/openapi.json">Petstore</button>
           <button class="ghost" data-example="https://raw.githubusercontent.com/stripe/openapi/master/openapi/spec3.json">Stripe (large)</button>
         </div>
-        <div style="display:flex; gap:16px; align-items:center">
-          <button class="plain" id="showPaste">Paste text instead</button>
-          <span class="engine" id="engine"><i></i><span>Scanner loading</span></span>
+        <div>
+          <button class="plain" id="showPaste" aria-expanded="false" aria-controls="pasteBox">Paste text instead</button>
+          <span id="engine">Scanner loading</span>
         </div>
       </div>
     </div>
 
-    <div class="trust">
-      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Runs in your browser. Your spec is never uploaded.</span>
-      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Free, no sign-up</span>
-      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Results in seconds</span>
-    </div>
+    <ul class="trust">
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Runs in your browser. Your spec is never uploaded</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Free, no sign-up</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Results in seconds</li>
+    </ul>
 
     <div class="status no-print" id="status" role="status" aria-live="polite"><div class="spinner"></div><div id="statusText"></div></div>
   </header>
 
-  <section id="results" aria-live="polite">
+  <section id="results" aria-labelledby="verdictTitle">
     <div class="verdict" id="verdict">
-      <div class="tag" id="verdictTag"></div>
-      <h2 id="verdictTitle"></h2>
+      <p class="spec" id="verdictTag"></p>
+      <h2 id="verdictTitle" tabindex="-1"></h2>
       <p id="verdictText"></p>
-      <div class="stats" id="stats"></div>
+      <ul class="stats" id="stats"></ul>
     </div>
     <div class="first" id="first"><h3>Start here</h3><ol id="firstList"></ol></div>
     <div class="actions no-print">
@@ -204,9 +222,9 @@
       <button class="ghost" id="print">Save as PDF</button>
       <button class="ghost" id="again">Scan another spec</button>
     </div>
-    <div class="group" id="fixSection"><h2><span class="dot" style="background:var(--red)"></span>Must fix</h2>
+    <div class="group" id="fixSection"><h2>Must fix</h2>
       <p class="why">These block agents or lead them to the wrong action.</p><div id="fixList"></div></div>
-    <div class="group" id="improveSection"><h2><span class="dot" style="background:#e0a43a"></span>Should improve</h2>
+    <div class="group" id="improveSection"><h2>Should improve</h2>
       <p class="why">These make agent mistakes more likely.</p><div id="improveList"></div></div>
     <div class="cta">
       <h2>Want proof with a real agent?</h2>
@@ -221,22 +239,24 @@
   <section class="block" id="how">
     <h2>How it works</h2>
     <p class="sub">Agents never see your docs site. They see a list of tools built from your API spec: names, descriptions and inputs. agentcheck reads that list the way an agent would.</p>
-    <div class="steps">
-      <div class="step"><b>1</b><h3>Add your spec</h3><p>Drop in your OpenAPI file, paste a link, or paste the text.</p></div>
-      <div class="step"><b>2</b><h3>It reads like an agent</h3><p>Every endpoint is checked for the problems that make agents pick the wrong tool, send wrong inputs or give up.</p></div>
-      <div class="step"><b>3</b><h3>Get fixes</h3><p>Each problem comes with why it matters, how to fix it, an example, and every place it appears.</p></div>
-    </div>
+    <ol class="steps">
+      <li><h3>Add your spec</h3><p>Drop in your OpenAPI file, paste a link, or paste the text.</p></li>
+      <li><h3>It reads like an agent</h3><p>Every endpoint is checked for the problems that make agents pick the wrong tool, send wrong inputs or give up.</p></li>
+      <li><h3>Get fixes</h3><p>Each problem comes with why it matters, how to fix it, an example, and every place it appears.</p></li>
+    </ol>
 
-    <h2 style="margin-top:48px">The scan and the agent test</h2>
+    <h2>The scan and the agent test</h2>
     <p class="sub">The scan is the fast first step. The agent test is the proof.</p>
-    <table class="compare">
-      <tr><th></th><th>Free scan (this page)</th><th>Agent test</th></tr>
-      <tr><td>What it does</td><td>Reads your spec and flags known problems</td><td>A real agent answers real questions with your live API</td></tr>
-      <tr><td>Time</td><td>Seconds</td><td>About 10 minutes for 60 attempts</td></tr>
-      <tr><td>Needs</td><td>Just your spec</td><td>Your spec, test questions, and Claude Code or Codex</td></tr>
-      <tr><td>Calls your API</td><td class="no">Never</td><td>Read requests only. Writes are always blocked.</td></tr>
-      <tr><td>Proves agents succeed</td><td class="no">No</td><td class="yes">Yes, with every call and answer on record</td></tr>
-      <tr><td>Shows if a fix worked</td><td class="no">No</td><td class="yes">Yes, before and after</td></tr>
+    <table class="compare" role="table">
+      <thead role="rowgroup"><tr role="row"><td></td><th role="columnheader" scope="col">Free scan (this page)</th><th role="columnheader" scope="col">Agent test</th></tr></thead>
+      <tbody role="rowgroup">
+      <tr role="row"><th role="rowheader" scope="row">What it does</th><td role="cell">Reads your spec and flags known problems</td><td role="cell">A real agent answers real questions with your live API</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Time</th><td role="cell">Seconds</td><td role="cell">About 10 minutes for 60 attempts</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Needs</th><td role="cell">Just your spec</td><td role="cell">Your spec, test questions, and Claude Code or Codex</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Calls your API</th><td role="cell" class="no">Never</td><td role="cell">Read requests only. Writes are always blocked.</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Proves agents succeed</th><td role="cell" class="no">No</td><td role="cell" class="yes">Yes, with every call and answer on record</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Shows if a fix worked</th><td role="cell" class="no">No</td><td role="cell" class="yes">Yes, before and after</td></tr>
+      </tbody>
     </table>
   </section>
 
@@ -290,8 +310,8 @@
 
   <footer>
     <p>&copy; 2026 Abhiroop Datta. agentcheck is free and open source under the
-      <a href="https://github.com/Archik2025/agentcheck/blob/main/LICENSE">MIT License</a><button class="info" id="licenceInfo"
-      aria-expanded="false" aria-controls="licenceNote" title="What is the MIT License?" aria-label="What is the MIT License?">i</button>.
+      <a href="https://github.com/Archik2025/agentcheck/blob/main/LICENSE">MIT License</a>.
+      <button class="plain info" id="licenceInfo" aria-expanded="false" aria-controls="licenceNote">What is that?</button>
       <a href="https://github.com/Archik2025/agentcheck">Source on GitHub</a>.</p>
     <div class="licence-note hidden" id="licenceNote">
       <strong>What is the MIT License?</strong> A standard open-source licence used by millions of projects. It is named after
@@ -315,17 +335,17 @@ function status(text, isError = false) {
   box.classList.toggle("show", Boolean(text));
   box.classList.toggle("error", isError);
   $("statusText").textContent = text || "";
+  if (text) box.scrollIntoView({ block: "nearest" });
 }
 
 worker.onmessage = (e) => {
   const m = e.data;
   if (m.type === "ready") {
     ready = true;
-    $("engine").classList.add("on");
-    $("engine").lastElementChild.textContent = "Scanner ready";
+    $("engine").textContent = "Scanner ready";
     if (pending !== null) { const t = pending; pending = null; runScan(t); }
   } else if (m.type === "failed") {
-    $("engine").lastElementChild.textContent = "Scanner failed to load";
+    $("engine").textContent = "Scanner failed to load";
     status("The scanner could not load. Check your internet connection and reload the page. (" + m.error + ")", true);
     setBusy(false);
   } else if (m.type === "result") {
@@ -384,11 +404,22 @@ $("file").onchange = (e) => { readFile(e.target.files[0]); e.target.value = ""; 
 drop.addEventListener("drop", (e) => readFile(e.dataTransfer.files[0]));
 $("scanUrl").onclick = () => { const u = $("url").value.trim(); if (u) fetchAndScan(u); else $("url").focus(); };
 $("url").onkeydown = (e) => { if (e.key === "Enter") $("scanUrl").click(); };
-$("showPaste").onclick = () => { $("pasteBox").classList.toggle("hidden"); $("paste").focus(); };
-$("scanPaste").onclick = () => { const t = $("paste").value.trim(); if (t) runScan(t); };
+$("showPaste").onclick = () => {
+  const open = $("pasteBox").classList.toggle("hidden") === false;
+  $("showPaste").setAttribute("aria-expanded", String(open));
+  if (open) $("paste").focus();
+};
+$("scanPaste").onclick = () => { const t = $("paste").value.trim(); if (t) runScan(t); else $("paste").focus(); };
 document.querySelectorAll("[data-example]").forEach((b) => (b.onclick = () => fetchAndScan(b.dataset.example)));
-$("again").onclick = () => { $("results").style.display = "none"; $("start").scrollIntoView({ behavior: "smooth" }); };
+$("again").onclick = () => { $("results").style.display = "none"; $("start").scrollIntoView(); drop.focus({ preventScroll: true }); };
 $("print").onclick = () => window.print();
+// A closed "Show more" list does not print, so open them all for the PDF and close them again after.
+let opened = [];
+window.addEventListener("beforeprint", () => {
+  opened = [...document.querySelectorAll("details.more:not([open])")];
+  opened.forEach((d) => (d.open = true));
+});
+window.addEventListener("afterprint", () => { opened.forEach((d) => (d.open = false)); opened = []; });
 $("download").onclick = () => {
   if (!last) return;
   const name = "agent-readiness-" + (last.summary.title || "api").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".md";
@@ -433,9 +464,9 @@ function show(r) {
   const stats = $("stats");
   stats.replaceChildren();
   [[s.operations.toLocaleString(), "endpoints"],
-   [s.writes.toLocaleString(), "of them change data"],
+   [s.writes.toLocaleString(), s.writes === 1 ? "of them changes data" : "of them change data"],
    ["~" + s.tokens.toLocaleString(), "tokens to give every endpoint to an agent"]].forEach(([b, t]) => {
-    const d = el("div", "stat"); d.append(el("b", "", b), el("span", "", t)); stats.append(d);
+    const li = el("li"); li.append(el("b", "", b), " " + t); stats.append(li);
   });
 
   const order = [];
@@ -452,12 +483,14 @@ function show(r) {
       card.id = "check-" + code;
       const head = el("header");
       head.append(el("h3", "", c.label), el("span", "count", plural(hits.length, "place", "places")));
-      const fix = el("div", "fixbox");
-      fix.append(el("b", "", "How to fix: "), document.createTextNode(c.fix));
-      card.append(head, el("p", "why", c.why), fix, chips(hits.slice(0, 8)));
+      const fix = el("p", "howto");
+      fix.append(el("b", "", "How to fix."), " " + c.fix);
+      card.append(head, el("p", "why", c.why), fix);
+      const top = places(hits.slice(0, 8));
+      if (top.children.length) card.append(top);
       if (hits.length > 8) {
         const more = el("details", "more");
-        more.append(el("summary", "", `Show all ${hits.length.toLocaleString()}`), chips(hits.slice(8)));
+        more.append(el("summary", "", `Show ${(hits.length - 8).toLocaleString()} more`), places(hits.slice(8)));
         card.append(more);
       }
       list.append(card);
@@ -470,19 +503,19 @@ function show(r) {
   });
   $("first").style.display = order.length ? "" : "none";
   $("results").style.display = "block";
-  $("results").scrollIntoView({ behavior: "smooth" });
+  $("results").scrollIntoView();
+  $("verdictTitle").focus({ preventScroll: true });
 }
 
-function chips(hits) {
-  const box = el("div", "chips");
+function places(hits) {
+  const list = el("ul", "places");
   for (const f of hits) {
-    const label = [f.op, f.detail].filter(Boolean).join(" · ");
-    if (!label) continue;
-    const chip = el("span", "chip", label);
-    chip.title = label;
-    box.append(chip);
+    if (!f.op && !f.detail) continue;
+    const li = el("li", "", f.op || f.detail);
+    if (f.op && f.detail) li.append(" ", el("span", "", f.detail));
+    list.append(li);
   }
-  return box;
+  return list;
 }
 </script>
 </body>
